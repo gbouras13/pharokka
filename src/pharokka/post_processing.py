@@ -2023,34 +2023,18 @@ class Pharok:
         cds_stats_dict = {row["contig"]: row for row in cds_stats.iter_rows(named=True)}
 
         # ─── Per-contig RNA / CRISPR / tmRNA counts via group_by
-        def _counts_by_contig(src_df):
-            if src_df.height == 0:
-                return {}
-            return dict(src_df.group_by("contig").agg(pl.len().alias("_n")).iter_rows())
-
         if self.skip_extra_annotations is False:
-            trna_counts = _counts_by_contig(trna_df)
-            crispr_counts = _counts_by_contig(crispr_df)
-            tmrna_counts = _counts_by_contig(tmrna_df)
+            trna_counts = counts_by_contig(trna_df)
+            crispr_counts = counts_by_contig(crispr_df)
+            tmrna_counts = counts_by_contig(tmrna_df)
 
         # counted unconditionally: the ncRNAs row is always written, so that
         # _cds_functions.tsv has a stable schema whether or not Rfam ran
-        ncrna_counts = _counts_by_contig(self.ncrna_df)
+        ncrna_counts = counts_by_contig(self.ncrna_df)
 
-        # ─── VFDB / CARD counts.  v1.9.1 used str.contains(contig) on the hit
-        # row's contig column — preserved here in case the test suite ever
-        # depends on substring matching (would need explicit handling if two
-        # contig names were substrings of one another).
-        def _counts_by_contig_contains(src_df, contig_names):
-            if src_df.height == 0:
-                return {c: 0 for c in contig_names}
-            return {
-                c: src_df.filter(pl.col("contig").str.contains(c)).height
-                for c in contig_names
-            }
-
-        vfdb_counts = _counts_by_contig_contains(self.vfdb_results, contigs_list)
-        card_counts = _counts_by_contig_contains(self.card_results, contigs_list)
+        # ─── VFDB / CARD counts, matched on the exact contig name
+        vfdb_counts = counts_by_contig(self.vfdb_results)
+        card_counts = counts_by_contig(self.card_results)
 
         # ─── Total contig length for coding-density calculation
         length_lookup = dict(self.length_df.select(["contig", "length"]).iter_rows())
@@ -2557,6 +2541,15 @@ def remove_post_processing_files(out_dir, gene_predictor, meta, keep_raw_prodiga
 
     if meta:
         remove_directory(os.path.join(out_dir, "input_split_tmp/"))
+
+
+def counts_by_contig(src_df):
+    """
+    Number of rows per contig (exact contig name)
+    """
+    if src_df.height == 0:
+        return {}
+    return dict(src_df.group_by("contig").agg(pl.len().alias("_n")).iter_rows())
 
 
 def get_crispr_count(out_dir, prefix):
