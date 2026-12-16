@@ -11,6 +11,15 @@ from matplotlib.patches import Patch
 from pycirclize import Circos
 from pycirclize.parser import Genbank, Gff
 
+
+def has_vfdb_or_card_hit(feature):
+    """True if the CDS has a VFDB or CARD hit."""
+    return (
+        "vfdb_short_name" in feature.qualifiers
+        or "AMR_Gene_Family" in feature.qualifiers
+    )
+
+
 # Load GFF file
 
 
@@ -79,9 +88,7 @@ def create_plot(
     # fwd
 
     for f in gff.extract_features("CDS", target_strand=1):
-        if (
-            "vfdb_short_name" in f.qualifiers or "AMR_Gene_Family" in f.qualifiers
-        ):  # vfdb or CARD
+        if has_vfdb_or_card_hit(f):
             data_dict["vfdb_card"]["fwd_list"].append(f)
         else:  # no vfdb or card
             if f.qualifiers.get("function")[0] == "unknown function":
@@ -108,9 +115,7 @@ def create_plot(
     # reverse
 
     for f in gff.extract_features("CDS", target_strand=-1):
-        if (
-            "vfdb_short_name" in f.qualifiers or "AMR_Gene_Family" in f.qualifiers
-        ):  # vfdb or CARD
+        if has_vfdb_or_card_hit(f):
             data_dict["vfdb_card"]["rev_list"].append(f)
         else:  # no vfdb or card
             if f.qualifiers.get("function")[0] == "unknown function":
@@ -702,12 +707,7 @@ def create_single_plot(
 
     for f in fwd_features:
         if f.type == "CDS":
-            if (
-                "vfdb" in f.qualifiers.get("phrog")[0]
-                or "card" in f.qualifiers.get("phrog")[0]
-                or "acr" in f.qualifiers.get("phrog")[0]
-                or "defensefinder" in f.qualifiers.get("phrog")[0]
-            ):  # vfdb or card or acr or defensefinder
+            if has_vfdb_or_card_hit(f):
                 data_dict["acr_defense_vfdb_card"]["fwd_list"].append(f)
             else:  # no vfdb or card
                 if f.qualifiers.get("function")[0] == "unknown function":
@@ -737,12 +737,7 @@ def create_single_plot(
 
     for f in rev_features:
         if f.type == "CDS":
-            if (
-                "vfdb" in f.qualifiers.get("phrog")[0]
-                or "card" in f.qualifiers.get("phrog")[0]
-                or "acr" in f.qualifiers.get("phrog")[0]
-                or "defensefinder" in f.qualifiers.get("phrog")[0]
-            ):  # vfdb or card or acr or defensefinder
+            if has_vfdb_or_card_hit(f):
                 data_dict["acr_defense_vfdb_card"]["rev_list"].append(f)
             else:  # no vfdb or card
                 if f.qualifiers.get("function")[0] == "unknown function":
