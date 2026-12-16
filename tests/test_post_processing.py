@@ -23,6 +23,7 @@ import pytest
 
 from pharokka.post_processing import (
     check_and_create_directory,
+    counts_by_contig,
     create_mmseqs_tophits,
     extract_anticodon_positions,
     get_codon_from_anticodon,
@@ -572,3 +573,26 @@ class TestReadFeatureGff:
         assert df.height == 2
         assert df["Region"].to_list() == ["tRNA", "tRNA"]
         assert df["contig"][0] == "ctg1"
+
+
+# ---------------------------------------------------------------------------
+# counts_by_contig
+# ---------------------------------------------------------------------------
+
+
+class TestCountsByContig:
+    """
+    Per-contig counts match contig names exactly, not as substrings
+    """
+
+    def test_counts_rows_per_contig(self):
+        hits = pl.DataFrame({"contig": ["contig_1", "contig_10", "contig_10"]})
+        assert counts_by_contig(hits) == {"contig_1": 1, "contig_10": 2}
+
+    def test_contig_name_inside_another_gets_no_hits(self):
+        hits = pl.DataFrame({"contig": ["contig_10"]})
+        assert counts_by_contig(hits).get("contig_1", 0) == 0
+
+    def test_empty_frame_returns_empty_dict(self):
+        hits = pl.DataFrame(schema={"contig": pl.Utf8})
+        assert counts_by_contig(hits) == {}
